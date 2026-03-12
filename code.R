@@ -5,7 +5,7 @@ library(tidyverse)
 library(sf)
 library(lubridate)
 library(terra)
-
+#####Geospatial####
 x <- read_csv(file.choose())
 head(x)
 names(x)
@@ -130,3 +130,43 @@ plot(p$utm_x, p$utm_y)
 pHR <- viewHR(p, trails, river, "P", "tan4")
 pHR$map
 st_write(pHR$homerange, "C:\\Users\\Jawor\\Desktop\\Anthropology\\AABA\\AABA_2026\\hr95_LagothrixP.geojson", driver = "GeoJSON")
+####################################################
+###Figure Time######
+library(ggplot2)
+
+df <- read_csv(file.choose())
+
+movement_data <- df %>%
+  filter(Control == FALSE) |>
+  mutate(
+    AwayTowardsNone = str_remove(AwayTowardsNone, "/"),
+    UpDownNone = str_remove(UpDownNone, "/"),
+    AwayTowardsNone = na_if(AwayTowardsNone, "NA"),
+    UpDownNone = na_if(UpDownNone, "NA")
+  ) %>%
+  filter(Playback_Species %in% c("Jaguar", "Harpy Eagle")) %>%
+  pivot_longer(
+    cols = c(AwayTowardsNone, UpDownNone),
+    names_to = "Movement_Type",
+    values_to = "Direction"
+  ) %>%
+  filter(!is.na(Direction))
+
+movement_counts <- movement_data %>%
+  count(Playback_Species, Direction)
+
+movement_counts$Direction <- factor(
+  movement_counts$Direction,
+  levels = c("Away", "Towards", "Up", "Down", "None")
+)
+
+ggplot(movement_counts,
+       aes(x = Direction, y = n, fill = Playback_Species)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    x = "Movement Direction",
+    y = "Count of Responses",
+    fill = "Predator",
+    title = "Movement Responses to Predator Playbacks"
+  ) +
+  theme_classic()
